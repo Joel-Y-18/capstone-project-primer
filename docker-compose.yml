@@ -25,7 +25,6 @@ services:
       PYTHONUNBUFFERED: 1
     depends_on:
       - db
-
   automark:
     build: ./automark
     depends_on:
@@ -33,7 +32,6 @@ services:
       - db
     profiles:
       - debug
-
   frontend:
     build: ./frontend
     ports:
