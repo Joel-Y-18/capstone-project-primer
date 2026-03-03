@@ -45,6 +45,9 @@ def create_student():
     course = student_data.get("course")
     mark = student_data.get("mark")
     
+    if mark == None:
+        mark = 0
+    
     if (type(name) != str or type(course) != str or type(mark) != int):
         return jsonify("incorrect format of body"), 404
 
