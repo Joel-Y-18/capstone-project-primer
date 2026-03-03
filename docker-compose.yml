@@ -9,13 +9,22 @@ services:
     # Data inside the container is lost on restart unless you persist it with a volume.
     ports:
       - "5432:5432"
+    volumes:
+      - postgres-capstone:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
 
   backend:
-    # TODO: you will need to add to this
-
-  frontend:
-    # TODO: you will need to add to this
-
+    build: ./backend
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: db
+      DB_NAME: marksdb
+      DB_USER: marksuser
+      DB_PASSWORD: markspass
+      PYTHONUNBUFFERED: 1
+    depends_on:
+      - db
   automark:
     build: ./automark
     depends_on:
@@ -23,3 +32,12 @@ services:
       - db
     profiles:
       - debug
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres-capstone:
