@@ -6,7 +6,7 @@ import db
 app = Flask(__name__)
 CORS(app)
 
-# Instructions:
+# Instructions
 # - Use the functions in backend/db.py in your implementation.
 # - You are free to use additional data structures in your solution
 # - You must define and tell your tutor one edge case you have devised and how you have addressed this
@@ -17,11 +17,16 @@ def get_students():
     Route to fetch all students from the database
     return: Array of student objects
     """
-    # TODO: replace with your implementation. This is a mock response
-    return jsonify([
-        {'course': 'COMP1531', 'id': 1, 'mark': 85, 'name': 'Alice Zhang'},
-        {'course': 'COMP1531', 'id': 2, 'mark': 72, 'name': 'Bob Smith'}
-    ]), 200
+    
+    try:
+        students = db.get_all_students()
+        return jsonify(students)
+    except Exception as e:
+        return jsonify("Internal server error"), 404
+    # return jsonify([
+    #     {'course': 'COMP1531', 'id': 1, 'mark': 85, 'name': 'Alice Zhang'},
+    #     {'course': 'COMP1531', 'id': 2, 'mark': 72, 'name': 'Bob Smith'}
+    # ]), 200
 
 
 @app.route("/students", methods=["POST"])
@@ -36,8 +41,24 @@ def create_student():
 
     # Getting the request body - replace with your implementation
     student_data = request.json
+    name = student_data.get("name")
+    course = student_data.get("course")
+    mark = student_data.get("mark")
+    
+    if (type(name) != str or type(course) != str or type(mark) != int):
+        return jsonify("incorrect format of body"), 404
 
-    pass
+    if (len(name) == 0 or len(course) == 0):
+        return jsonify("name and course must be nonempty"), 404
+
+    if (mark < 0 or mark > 100):
+        return jsonify("mark must be between 0 and 100"), 404
+
+    try:
+        result = db.insert_student(name, course, mark)
+        return jsonify(result)
+    except Exception as e:
+        return jsonify("Internal server error"), 404
 
 
 @app.route("/students/<int:student_id>", methods=["PUT"])
@@ -49,8 +70,34 @@ def update_student(student_id):
     param mark: The mark the student received (from request body)
     return: The updated student if successful
     """
-    pass  # replace with your implementation
 
+    student_data = request.json
+    name = student_data.get("name")
+    course = student_data.get("course")
+    mark = student_data.get("mark")
+
+    if (
+        name != None and type(name) != str 
+        or course != None and type(course) != str 
+        or mark != None and type(mark) != int
+    ):
+        return jsonify("incorrect format of body"), 404
+
+    if name != None and len(name) == 0:
+        return jsonify("name must be nonempty"), 404
+    if course != None and len(course) == 0:
+        return jsonify("course must be nonempty"), 404
+    if mark != None and (mark < 0 or mark > 100):
+        return jsonify("mark must be between 0 and 100"), 404
+    
+    try:
+        result = db.update_student(student_id, name, course, mark)
+        if (result == None):
+            return jsonify("Student with given id not found"), 404
+        else:
+            return jsonify(result), 200
+    except Exception as e:
+        return jsonify("Internal server error"), 404
 
 @app.route("/students/<int:student_id>", methods=["DELETE"])
 def delete_student(student_id):
@@ -58,7 +105,14 @@ def delete_student(student_id):
     Route to delete student by id
     return: The deleted student
     """
-    pass  # replace with your implementation
+    try:
+        result = db.delete_student(student_id)
+        if (result == None):
+            return jsonify("Student with given id not found"), 404
+        else:
+            return jsonify("Deleted"), 200
+    except Exception as e:
+        return jsonify("Internal server error"), 404
 
 
 @app.route("/stats")
@@ -67,7 +121,32 @@ def get_stats():
     Route to show the stats of all student marks 
     return: An object with the stats (count, average, min, max)
     """
-    pass  # replace with your implementation
+    
+    all_students = []
+    try:
+        all_students = db.get_all_students()
+    except Exception as e:
+        return jsonify("Internal server error"), 404
+
+    marks = list(map(lambda s: s["mark"], all_students))
+
+    print("Fetched ", all_students, list(marks))
+    count = len(all_students)
+    mark_min = 0
+    mark_max = 0
+    mark_avg = 0
+    if count != 0:
+        mark_min = min(marks)
+        mark_max = max(marks)
+        mark_avg = sum(marks) / count
+
+    return jsonify({
+        "count": count,
+        "min": mark_min,
+        "max": mark_max,
+        "average": mark_avg
+    })
+    
 
 
 @app.route("/")
